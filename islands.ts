@@ -66,7 +66,13 @@ export async function buildIslands(dir: string, options: BuildIslandsOptions): P
   const isServeWorker = typeof workerName === "string" && workerName.startsWith("serve-worker-");
   if (!isServeWorker) {
     const result = await new Andromeda.Command(Andromeda.execPath(), {
-      args: ["bundle", dir, options.outDir, "--production", "--public-path", options.publicPath ?? "/assets"],
+      args: [
+        "bundle", dir, options.outDir, "--production", "--public-path", options.publicPath ?? "/assets",
+        "--entry", `persei/boot=${new URL("./browser/boot.ts", import.meta.url).href}`,
+        "--entry", "persei/preact=preact",
+        "--entry", "persei/hooks=preact/hooks",
+        "--entry", "persei/jsxRuntime=preact/jsx-runtime",
+      ],
     }).output();
     if (!result.success) throw new Error(`Island build failed\n${result.stderr || result.stdout}`);
   }

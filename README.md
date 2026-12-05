@@ -11,7 +11,10 @@ Create an `andromeda.json` file in your application directory.
 
 ```json
 {
+  "runtime": { "jsx_import_source": "preact" },
   "imports": {
+    "preact": "https://esm.sh/preact@10.29.8",
+    "preact/": "https://esm.sh/preact@10.29.8/",
     "persei": "https://raw.githubusercontent.com/tryandromeda/persei/main/mod.ts",
     "persei/": "https://raw.githubusercontent.com/tryandromeda/persei/main/"
   }
@@ -152,16 +155,20 @@ app.get("/", (ctx) => ctx.jsx(
 For prebuilt deployments, use `loadAssetManifest()` instead and run the native bundler explicitly.
 
 ```sh
-andromeda bundle path/to/app/islands path/to/app/public/assets --production
+andromeda bundle islands public/assets --production \
+  --entry persei/boot=persei/browser/boot.ts \
+  --entry persei/preact=preact \
+  --entry persei/hooks=preact/hooks \
+  --entry persei/jsxRuntime=preact/jsx-runtime
 ```
 
-Use `--public-path /another-prefix` to change asset URLs. The production build follows local imports, re-exports and literal dynamic imports, transforms TypeScript and JSX, vendors remote JavaScript dependencies, and rewrites imports to local content-hashed modules. It supports circular module graphs and import aliases from the nearest `andromeda.json`. Bare Preact imports resolve to the framework's pinned versions. Other bare dependencies need an import alias to a local file or remote JavaScript module.
+Use `--public-path /another-prefix` to change asset URLs. The production build follows local imports, re-exports and literal dynamic imports, transforms TypeScript and JSX, vendors remote JavaScript dependencies, and rewrites imports to local content-hashed modules. It supports circular module graphs and import aliases from the nearest `andromeda.json`. All bare imports, including Preact, resolve through the application import map. The bundler has no built-in framework or JSX-library mappings. JSX transformation follows `runtime.jsx_import_source` and per-file `@jsxImportSource` pragmas. Persei supplies its own hydration boot module and names its browser entry points explicitly.
 
-Only JavaScript and TypeScript module graphs are supported. Keep CSS and other static resources in `public`, and reference them by URL. Application dynamic imports must use string literals or static template literals. Runtime-computed island imports are handled by the generated hydration boot script.
+Only JavaScript and TypeScript module graphs are supported. Keep CSS and other static resources in `public`, and reference them by URL. Imports with string literals or static template literals are included in the build graph. Computed dynamic imports are preserved for the browser to resolve at runtime. Persei uses this to load island URLs from the manifest.
 
 A graph digest invalidates asset names when a dependency changes. Shared modules are emitted once. The manifest is published after all modules are successfully generated. Old hashed files are retained so open pages can continue loading them; remove them only when those pages no longer need the old build. The build needs access to remote dependencies, but the resulting browser assets do not depend on a CDN.
 
-Pass the same manifest to `defineIslands` and `hydrationRuntime`. Missing island entries fail startup. `hydrationScriptSrc(manifest)` and `hydrationScriptTag(manifest)` use the hashed boot script. `preactImportMap(manifest)` maps Preact imports to self-hosted modules. The old boot and compatibility module URLs remain available through `hydrationRuntime({ manifest })`.
+The native bundler emits a generic `entries` manifest. `buildIslands()` and `loadAssetManifest()` translate Persei entry names into the framework asset manifest. Pass that manifest to `defineIslands` and `hydrationRuntime`. Missing island entries fail startup. `hydrationScriptSrc(manifest)` and `hydrationScriptTag(manifest)` use the hashed boot script. `preactImportMap(manifest)` maps Preact imports to self-hosted modules. The old boot and compatibility module URLs remain available through `hydrationRuntime({ manifest })`.
 
 For source-based development, omit the manifest, use `andromeda bundle islands public/islands`, and pass `srcPrefix` to `defineIslands` when needed. `island(Component, { src })` remains available for manual registration.
 

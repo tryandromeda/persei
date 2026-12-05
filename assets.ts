@@ -9,7 +9,20 @@ export interface AssetManifest {
 }
 
 export function parseAssetManifest(source: string): AssetManifest {
-  const value = JSON.parse(source);
+  let value = JSON.parse(source);
+  if (value?.version === 1 && value.entries && typeof value.entries === "object" && !Array.isArray(value.entries)) {
+    const entries = value.entries;
+    value = {
+      version: 1,
+      islands: Object.fromEntries(Object.entries(entries).filter(([name]) => !name.startsWith("persei/"))),
+      runtime: {
+        boot: entries["persei/boot"],
+        preact: entries["persei/preact"],
+        hooks: entries["persei/hooks"],
+        jsxRuntime: entries["persei/jsxRuntime"],
+      },
+    };
+  }
   const validPath = (path: unknown) => typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
     && !/[\\?#%\s]/.test(path) && !path.split("/").some((part) => part === ".." || part === ".");
   if (!value || value.version !== 1 || !value.islands || typeof value.islands !== "object"

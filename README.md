@@ -81,7 +81,7 @@ const db = new DatabaseSync("app.sqlite");
 app.use(bodyLimit(1024 * 1024));
 app.use(csrf({ allowedOrigins: ["https://app.example.com"] }));
 app.use(session({
-  secret: [Andromeda.env.get("SESSION_SECRET")!],
+  secret: [env.get("SESSION_SECRET")!],
   store: new SqliteSessionStore(db),
   cookie: { secure: true, httpOnly: true, sameSite: "Lax", path: "/" },
 }));
@@ -178,7 +178,7 @@ For source-based development, omit the manifest, use `andromeda bundle islands p
 
 Throw `HttpError` or helpers such as `badRequest`, `forbidden` and `notFound` for HTTP failures. `app.onError((error, ctx) => response)` overrides the default JSON error handler. File-based error pages handle failures within their own route scope first.
 
-Streaming responses and WebSocket upgrades use the platform APIs directly. Return a `Response` containing a `ReadableStream`, or the response from `Andromeda.upgradeWebSocket(ctx.req)`.
+Streaming responses and WebSocket upgrades use the platform APIs directly. Return a `Response` containing a `ReadableStream`, or the response from `upgradeWebSocket(ctx.req)` imported from `andromeda:http`.
 
 ## Example applications
 

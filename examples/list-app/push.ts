@@ -9,6 +9,7 @@
 //
 // This module runs its own SQL instead of importing db.ts, because db.ts imports it.
 
+import { env } from "andromeda:process";
 import type { DatabaseSync } from "./db.ts";
 
 const encoder = new TextEncoder();
@@ -238,7 +239,7 @@ export async function sendPush(
   const body = await encryptPushPayload(encoder.encode(JSON.stringify(message)), subscription);
   const audience = new URL(subscription.endpoint).origin;
   // Apple rejects a subject that isn't an https URL or a mailto address
-  const subject = Andromeda.env.get("VAPID_SUBJECT") ??
+  const subject = env.get("VAPID_SUBJECT") ??
     (subscription.origin.startsWith("https://") ? subscription.origin : "mailto:lists@example.com");
   const response = await fetch(subscription.endpoint, {
     method: "POST",

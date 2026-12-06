@@ -33,7 +33,7 @@ RUN apt-get update \
 COPY --from=download /andromeda /usr/local/bin/andromeda
 RUN andromeda --version
 
-COPY examples/list-app /app/examples/list-app
+COPY . /app
 WORKDIR /app/examples/list-app
 
 ENV PORT=8090

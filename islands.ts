@@ -4,6 +4,9 @@
 
 // Island discovery and native browser asset builds.
 
+import { Command } from "andromeda:command";
+import { existsSync, readDirSync } from "andromeda:fs";
+import { cwd, execPath } from "andromeda:process";
 import { loadAssetManifest } from "./assets.ts";
 import type { AssetManifest } from "./assets.ts";
 import { island } from "./jsx.ts";
@@ -25,11 +28,11 @@ export async function defineIslands(
   options: DefineIslandsOptions = {},
 ): Promise<Record<string, (props: Record<string, unknown>) => unknown>> {
   const srcPrefix = options.srcPrefix ?? "/public/islands";
-  const absDir = dir.startsWith("/") ? dir : `${Andromeda.cwd()}/${dir}`;
+  const absDir = dir.startsWith("/") ? dir : `${cwd()}/${dir}`;
 
   const result: Record<string, (props: Record<string, unknown>) => unknown> = Object.create(null);
 
-  for (const entry of Andromeda.readDirSync(absDir)) {
+  for (const entry of readDirSync(absDir)) {
     if (!entry.isFile || entry.name.endsWith(".d.ts")) continue;
     const match = entry.name.match(ISLAND_FILE);
     if (!match) continue;
@@ -62,10 +65,11 @@ export interface BuildIslandsOptions {
 
 /** Build once in the main process before serve workers load the manifest. */
 export async function buildIslands(dir: string, options: BuildIslandsOptions): Promise<AssetManifest> {
+  const manifestPath = `${options.outDir}/manifest.json`;
   const workerName = (globalThis as { name?: string }).name;
   const isServeWorker = typeof workerName === "string" && workerName.startsWith("serve-worker-");
   if (!isServeWorker) {
-    const result = await new Andromeda.Command(Andromeda.execPath(), {
+    const result = await new Command(execPath(), {
       args: [
         "bundle", dir, options.outDir, "--production", "--public-path", options.publicPath ?? "/assets",
         "--entry", `persei/boot=${new URL("./browser/boot.ts", import.meta.url).href}`,
@@ -74,7 +78,13 @@ export async function buildIslands(dir: string, options: BuildIslandsOptions): P
         "--entry", "persei/jsxRuntime=preact/jsx-runtime",
       ],
     }).output();
-    if (!result.success) throw new Error(`Island build failed\n${result.stderr || result.stdout}`);
+    if (!result.success) {
+      const output = result.stderr || result.stdout;
+      if (output.includes("unrecognized subcommand 'bundle'") && existsSync(manifestPath)) {
+        return loadAssetManifest(manifestPath);
+      }
+      throw new Error(`Island build failed\n${output}`);
+    }
   }
-  return loadAssetManifest(`${options.outDir}/manifest.json`);
+  return loadAssetManifest(manifestPath);
 }

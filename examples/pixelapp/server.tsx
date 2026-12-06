@@ -4,6 +4,8 @@
 
 // PixelApp server wiring on Persei with SQLite, WebSockets, and GPU Canvas thumbnails.
 
+import { upgradeWebSocket } from "andromeda:http";
+import { env } from "andromeda:process";
 import {
   App,
   bodyLimit,
@@ -23,10 +25,10 @@ import { renderRoomThumbnailPng } from "./thumbnail.ts";
 await Promise.resolve();
 
 const HERE = decodeURIComponent(new URL(".", import.meta.url).pathname);
-const PORT = Number(Andromeda.env.get("PORT") ?? "8095");
-const BIND_HOST = Andromeda.env.get("BIND_HOST") ?? "0.0.0.0";
-const DB_PATH = Andromeda.env.get("DB_PATH") ?? `${HERE}pixelapp.sqlite`;
-const ASSET_MANIFEST = Andromeda.env.get("ASSET_MANIFEST");
+const PORT = Number(env.get("PORT") ?? "8095");
+const BIND_HOST = env.get("BIND_HOST") ?? "0.0.0.0";
+const DB_PATH = env.get("DB_PATH") ?? `${HERE}pixelapp.sqlite`;
+const ASSET_MANIFEST = env.get("ASSET_MANIFEST");
 
 const manifest = ASSET_MANIFEST
   ? loadAssetManifest(ASSET_MANIFEST)
@@ -78,7 +80,7 @@ app.get("/ws/boards/:id", (ctx) => {
     return ctx.text("Board not found", { status: 404 });
   }
   const name = ctx.url.searchParams.get("name") ?? undefined;
-  const { socket, response } = Andromeda.upgradeWebSocket(ctx.req);
+  const { socket, response } = upgradeWebSocket(ctx.req);
   hub.attach(db, room.id, socket, name);
   return response;
 });

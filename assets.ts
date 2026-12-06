@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import { readTextFileSync } from "andromeda:fs";
+
 export interface AssetManifest {
   version: 1;
   islands: Record<string, string>;
@@ -34,5 +36,5 @@ export function parseAssetManifest(source: string): AssetManifest {
 }
 
 export function loadAssetManifest(path: string): AssetManifest {
-  return parseAssetManifest(Andromeda.readTextFileSync(path));
+  return parseAssetManifest(readTextFileSync(path));
 }

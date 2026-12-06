@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import { readDirSync } from "andromeda:fs";
+import { cwd } from "andromeda:process";
 import { isHttpError } from "./errors.ts";
 import { h } from "./jsx.ts";
 import { Router } from "./router.ts";
@@ -34,7 +36,7 @@ interface RouteFile<S extends object> {
 }
 
 function walk<S extends object>(directory: string, segments: string[], out: RouteFile<S>[]): void {
-  for (const entry of Andromeda.readDirSync(directory)) {
+  for (const entry of readDirSync(directory)) {
     if (entry.name.startsWith(".")) continue;
     const path = `${directory}/${entry.name}`;
     if (entry.isDirectory) {
@@ -82,7 +84,7 @@ export interface FileRoutesOptions {
 }
 
 export async function fileRoutes<S extends object = State>(app: Router<S>, options: FileRoutesOptions): Promise<void> {
-  const directory = options.routesDir.startsWith("/") ? options.routesDir : `${Andromeda.cwd()}/${options.routesDir}`;
+  const directory = options.routesDir.startsWith("/") ? options.routesDir : `${cwd()}/${options.routesDir}`;
   const files: RouteFile<S>[] = [];
   walk(directory.replace(/\/+$/, ""), [], files);
   files.sort((a, b) => a.path.localeCompare(b.path));

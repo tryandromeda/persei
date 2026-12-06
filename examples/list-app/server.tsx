@@ -5,6 +5,8 @@
 // Lists app wiring. Behavior lives in routes/ and islands/.
 // Islands are built automatically before the server starts.
 
+import { readTextFileSync } from "andromeda:fs";
+import { env } from "andromeda:process";
 import { App, buildIslands, bodyLimit, csrf, fileRoutes, defineIslands, hydrationRuntime, loadAssetManifest, logger, rateLimit, serveStatic, session } from "persei";
 import type { ListState } from "./context.ts";
 import {
@@ -22,23 +24,23 @@ await Promise.resolve();
 // Resolved from this file's location, not the cwd.
 const HERE = decodeURIComponent(new URL(".", import.meta.url).pathname);
 
-const PRODUCTION = Andromeda.env.get("APP_ENV") === "production";
-const SESSION_SECRET = Andromeda.env.get("SESSION_SECRET") ?? (PRODUCTION ? "" : "dev-secret-change-me");
+const PRODUCTION = env.get("APP_ENV") === "production";
+const SESSION_SECRET = env.get("SESSION_SECRET") ?? (PRODUCTION ? "" : "dev-secret-change-me");
 if (!SESSION_SECRET) throw new Error("SESSION_SECRET is required in production");
-const ASSET_MANIFEST = Andromeda.env.get("ASSET_MANIFEST");
+const ASSET_MANIFEST = env.get("ASSET_MANIFEST");
 
-const PUBLIC_ORIGIN = Andromeda.env.get("PUBLIC_ORIGIN");
+const PUBLIC_ORIGIN = env.get("PUBLIC_ORIGIN");
 if (PRODUCTION && !PUBLIC_ORIGIN) throw new Error("PUBLIC_ORIGIN is required in production");
-const PORT = Number(Andromeda.env.get("PORT") ?? "8090");
+const PORT = Number(env.get("PORT") ?? "8090");
 // Not HOSTNAME: Docker sets that to the container ID.
-const BIND_HOST = Andromeda.env.get("BIND_HOST") ?? "0.0.0.0";
+const BIND_HOST = env.get("BIND_HOST") ?? "0.0.0.0";
 // Overridable so deployments can use a mounted volume.
-const DB_PATH = Andromeda.env.get("DB_PATH") ?? `${HERE}list-app.sqlite`;
+const DB_PATH = env.get("DB_PATH") ?? `${HERE}list-app.sqlite`;
 
 // serve() workers re-run this file with `globalThis.name` set to `serve-worker-N`.
 const isServeWorker = typeof globalThis.name === "string" &&
   globalThis.name.startsWith("serve-worker-");
-const JOBS = Math.max(1, Number(Andromeda.env.get("ANDROMEDA_JOBS") ?? "1") || 1);
+const JOBS = Math.max(1, Number(env.get("ANDROMEDA_JOBS") ?? "1") || 1);
 
 const manifest = ASSET_MANIFEST
   ? loadAssetManifest(ASSET_MANIFEST)
@@ -147,7 +149,7 @@ app.use((ctx, next) => {
 
 // Served from the root, not /public, so the service worker's scope is the whole site
 app.get("/sw.js", (ctx) =>
-  ctx.text(Andromeda.readTextFileSync(`${HERE}public/sw.js`), {
+  ctx.text(readTextFileSync(`${HERE}public/sw.js`), {
     headers: {
       "content-type": "text/javascript; charset=utf-8",
       // Browsers check for a new worker on every visit, so never let a stale one stick
@@ -167,7 +169,7 @@ app.listen({
     // Only the primary logs the banner.
     if (!isServeWorker) {
       console.log(
-        `✅ Lists running at http://${hostname}:${port}/ (${JOBS} ${
+        `Lists running at http://${hostname}:${port}/ (${JOBS} ${
           JOBS === 1 ? "worker" : "workers"
         })`,
       );

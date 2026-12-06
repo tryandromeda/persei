@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import { serve, type ServeOptions } from "andromeda:http";
 import { Context } from "./context.ts";
 import { isHttpError } from "./errors.ts";
 import type { State } from "./types.ts";
@@ -10,7 +11,7 @@ import { Router } from "./router.ts";
 
 export type ErrorHandler<S extends object = State> = (err: unknown, ctx: Context<S>) => Response | Promise<Response>;
 
-/** A `Router` that builds the `Context`, handles errors and cookies, and serves via `Andromeda.serve`. */
+/** A `Router` that builds the `Context`, handles errors and cookies, and serves via `andromeda:http`. */
 export class App<S extends object = State> extends Router<S> {
   #onError: ErrorHandler<S> | null = null;
 
@@ -20,7 +21,7 @@ export class App<S extends object = State> extends Router<S> {
     return this;
   }
 
-  /** Handle one request end-to-end. This is what you hand to `Andromeda.serve`. */
+  /** Handle one request end-to-end. This is what you hand to `serve`. */
   async fetch(request: Request): Promise<Response> {
     const ctx = new Context<S>(request);
     try {
@@ -54,8 +55,8 @@ export class App<S extends object = State> extends Router<S> {
     return ctx.status(500).json({ error: "Internal Server Error" });
   }
 
-  /** Start serving. Options are forwarded to `Andromeda.serve` verbatim. */
-  listen(options?: Andromeda.ServeOptions): Promise<void> {
-    return Andromeda.serve((req) => this.fetch(req), options);
+  /** Start serving. Options are forwarded to `serve` verbatim. */
+  listen(options?: ServeOptions): Promise<void> {
+    return serve((req) => this.fetch(req), options);
   }
 }

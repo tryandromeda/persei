@@ -8,6 +8,5 @@
 docs
 assets
 examples/list-app/*.sqlite
-examples/list-app/public/assets
 examples/list-app/public/islands
 examples/list-app/*.sqlite-*

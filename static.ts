@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 
+import { open, readDirSync, readFile, SeekMode, stat, type FileInfo } from "andromeda:fs";
 import { getMimeType } from "./mime.ts";
 import type { Middleware, State } from "./types.ts";
 
@@ -88,10 +89,10 @@ async function readFileRange(
   start: number,
   length: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const file = await Andromeda.open(path, { read: true });
+  const file = await open(path, { read: true });
   try {
     if (start > 0) {
-      await file.seek(start, Andromeda.SeekMode.Start);
+      await file.seek(start, SeekMode.Start);
     }
     const out = new Uint8Array(length);
     let offset = 0;
@@ -110,7 +111,7 @@ async function renderDirectoryHtml(
   dirPath: string,
   urlPath: string,
 ): Promise<string> {
-  const entries = Andromeda.readDirSync(dirPath).sort((a, b) => {
+  const entries = readDirSync(dirPath).sort((a, b) => {
     if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
@@ -129,7 +130,7 @@ async function renderDirectoryHtml(
     let sizeText = "";
     if (entry.isFile) {
       try {
-        const info = await Andromeda.stat(`${dirPath}/${entry.name}`);
+        const info = await stat(`${dirPath}/${entry.name}`);
         sizeText = ` <span style="color:#888">(${info.size} B)</span>`;
       } catch {
         // Ignore stat failures on transient entries.
@@ -169,9 +170,9 @@ export function serveStatic<S extends object = State>(options: StaticOptions | s
     if (safeRel === null) return next();
 
     let fullPath = safeRel === "" ? root : `${root}/${safeRel}`;
-    let info: Andromeda.FileInfo;
+    let info: FileInfo;
     try {
-      info = await Andromeda.stat(fullPath);
+      info = await stat(fullPath);
     } catch {
       return next();
     }
@@ -179,7 +180,7 @@ export function serveStatic<S extends object = State>(options: StaticOptions | s
     if (info.isDirectory) {
       const indexPath = `${fullPath}/${index}`;
       try {
-        const indexInfo = await Andromeda.stat(indexPath);
+        const indexInfo = await stat(indexPath);
         if (indexInfo.isFile) {
           fullPath = indexPath;
           info = indexInfo;
@@ -231,7 +232,7 @@ export function serveStatic<S extends object = State>(options: StaticOptions | s
       return;
     }
 
-    const bytes = await Andromeda.readFile(fullPath);
+    const bytes = await readFile(fullPath);
     ctx.response = new Response(new Uint8Array(bytes), { status: 200, headers });
   };
 }

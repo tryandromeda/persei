@@ -1,0 +1,5 @@
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/examples/list-app/public/assets/
+/examples/pixelapp/public/assets/

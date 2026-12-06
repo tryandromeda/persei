@@ -1,0 +1,35 @@
+# `app` must be globally unique on Fly
+app = "andromeda-list"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[build.args]
+  ANDROMEDA_VERSION = "latest"
+
+[env]
+  PORT = "8090"
+  DB_PATH = "/data/list-app.sqlite"
+  # Andromeda.serve() worker count (SO_REUSEPORT). Keep equal to [[vm]].cpus.
+  ANDROMEDA_JOBS = "2"
+
+# SQLite volume: `fly volumes create list_app_data --size 1 --region iad`
+[[mounts]]
+  source = "list_app_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8090
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  # Keep one machine warm: requests that hit a cold boot get 502s from Fly's edge
+  min_machines_running = 1
+
+[[vm]]
+  # ~230mb resident under load, plus ~10mb per extra worker; 512mb could OOM on a big list
+  memory = "1024mb"
+  cpu_kind = "shared"
+  # Scale together with ANDROMEDA_JOBS
+  cpus = 2

@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import type { Context } from "@list-app/context.ts";
-import { hydrationScriptSrc, preactImportMapJson, renderToString } from "persei";
+import { hydrationScriptSrc, preactImportMapJson, PwaManifest, renderToString } from "persei";
 import { Icon } from "@list-app/icons.ts";
 import { avatarHtml } from "./avatar.ts";
 import type { User } from "./db.ts";
@@ -97,14 +97,13 @@ function DocumentHead(
         }) }}
       />
       {/* Installable app. The service worker is registered by /public/pwa.js. */}
-      <link rel="manifest" href="/public/manifest.webmanifest" />
-      <meta name="theme-color" content="#050506" />
+      <PwaManifest
+        title="Lists"
+        themeColor="#050506"
+        icon="/public/icons/apple-touch-icon.png"
+        registerPath={false}
+      />
       <link rel="icon" type="image/png" sizes="192x192" href="/public/icons/icon-192.png" />
-      <link rel="apple-touch-icon" href="/public/icons/apple-touch-icon.png" />
-      <meta name="mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-      <meta name="apple-mobile-web-app-title" content="Lists" />
     </head>
   );
 }

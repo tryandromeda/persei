@@ -5,9 +5,8 @@
 // Lists app wiring. Behavior lives in routes/ and islands/.
 // Islands are built automatically before the server starts.
 
-import { readTextFileSync } from "andromeda:fs";
 import { env } from "andromeda:process";
-import { App, buildIslands, bodyLimit, csrf, fileRoutes, defineIslands, hydrationRuntime, loadAssetManifest, logger, rateLimit, serveStatic, session } from "persei";
+import { App, buildIslands, bodyLimit, csrf, fileRoutes, defineIslands, hydrationRuntime, loadAssetManifest, logger, pwa, rateLimit, serveStatic, session } from "persei";
 import type { ListState } from "./context.ts";
 import {
   countUnreadNotifications,
@@ -22,7 +21,7 @@ import { vapidKeys } from "./push.ts";
 await Promise.resolve();
 
 // Resolved from this file's location, not the cwd.
-const HERE = decodeURIComponent(new URL(".", import.meta.url).pathname);
+const ROOT_DIR = decodeURIComponent(new URL(".", import.meta.url).pathname);
 
 const PRODUCTION = env.get("APP_ENV") === "production";
 const SESSION_SECRET = env.get("SESSION_SECRET") ?? (PRODUCTION ? "" : "dev-secret-change-me");
@@ -35,7 +34,7 @@ const PORT = Number(env.get("PORT") ?? "8090");
 // Not HOSTNAME: Docker sets that to the container ID.
 const BIND_HOST = env.get("BIND_HOST") ?? "0.0.0.0";
 // Overridable so deployments can use a mounted volume.
-const DB_PATH = env.get("DB_PATH") ?? `${HERE}list-app.sqlite`;
+const DB_PATH = env.get("DB_PATH") ?? `${ROOT_DIR}list-app.sqlite`;
 
 // serve() workers re-run this file with `globalThis.name` set to `serve-worker-N`.
 const isServeWorker = typeof globalThis.name === "string" &&
@@ -44,7 +43,7 @@ const JOBS = Math.max(1, Number(env.get("ANDROMEDA_JOBS") ?? "1") || 1);
 
 const manifest = ASSET_MANIFEST
   ? loadAssetManifest(ASSET_MANIFEST)
-  : await buildIslands(`${HERE}islands`, { outDir: `${HERE}public/assets` });
+  : await buildIslands(`${ROOT_DIR}islands`, { outDir: `${ROOT_DIR}public/assets` });
 
 const db = openDb(DB_PATH);
 
@@ -66,7 +65,7 @@ if (!isServeWorker) {
   sweepImages();
   setInterval(sweepImages, 60 * 60_000);
 }
-const islands = await defineIslands(`${HERE}islands`, { manifest });
+const islands = await defineIslands(`${ROOT_DIR}islands`, { manifest });
 if (!isServeWorker) {
   console.log("Discovered islands:", Object.keys(islands).join(", "));
 }
@@ -130,8 +129,8 @@ app.use(session({
   cookie: { secure: PRODUCTION },
 }));
 app.use(hydrationRuntime({ manifest }));
-app.use(serveStatic({ root: `${HERE}public/assets`, prefix: "/assets", maxAgeSeconds: 31536000 }));
-app.use(serveStatic({ root: `${HERE}public`, prefix: "/public" }));
+app.use(serveStatic({ root: `${ROOT_DIR}public/assets`, prefix: "/assets", maxAgeSeconds: 31536000 }));
+app.use(serveStatic({ root: `${ROOT_DIR}public`, prefix: "/public" }));
 
 // Per-request state that routes read via helpers.ts.
 app.use((ctx, next) => {
@@ -147,17 +146,27 @@ app.use((ctx, next) => {
   return next();
 });
 
-// Served from the root, not /public, so the service worker's scope is the whole site
-app.get("/sw.js", (ctx) =>
-  ctx.text(readTextFileSync(`${HERE}public/sw.js`), {
-    headers: {
-      "content-type": "text/javascript; charset=utf-8",
-      // Browsers check for a new worker on every visit, so never let a stale one stick
-      "cache-control": "no-cache",
-    },
-  }));
+app.use(pwa({
+  manifest: {
+    name: "Lists",
+    short_name: "Lists",
+    description: "Discover, fork, and collaboratively curate lists.",
+    background_color: "#050506",
+    theme_color: "#050506",
+    icons: [
+      { src: "/public/icons/icon-192.png", sizes: "192x192", purpose: "any" },
+      { src: "/public/icons/icon-512.png", sizes: "512x512", purpose: "any" },
+      { src: "/public/icons/maskable-512.png", sizes: "512x512", purpose: "maskable" },
+    ],
+    shortcuts: [
+      { name: "Notifications", url: "/notifications", icons: [{ src: "/public/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "My lists", url: "/lists", icons: [{ src: "/public/icons/icon-192.png", sizes: "192x192" }] },
+    ],
+  },
+  serviceWorker: `${ROOT_DIR}public/sw.js`,
+}));
 
-await fileRoutes(app, { routesDir: `${HERE}routes` });
+await fileRoutes(app, { routesDir: `${ROOT_DIR}routes` });
 
 app.listen({
   port: PORT,

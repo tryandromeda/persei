@@ -22,3 +22,13 @@ need to `cd` back and forth while iterating on it.
 
 Environment variables: `PORT` (default `8090`), `SESSION_SECRET` (defaults to
 a hardcoded dev value — set a real one outside local development).
+
+## Persei imports
+
+The app's `andromeda.json` maps `persei` and `persei/` to raw GitHub URLs. The app does not need framework files beside it. Use `andromeda run --reload server.tsx` from this directory after updating the framework at the same URL.
+
+## Deployment
+
+From the repository root, `./deploy-list-app.sh` builds using only `examples/list-app` as its Docker context. The root Dockerfile also supports a repository-root context for direct builds. Neither path copies the framework source into the application image.
+
+The deployed app lives at `/app`, and Fly loads its browser asset manifest from `/app/public/assets/manifest.json`. The image must include the generated `public/assets` files when using that manifest. They remain build artifacts rather than tracked source. Database files and environment files are excluded from the app build context.

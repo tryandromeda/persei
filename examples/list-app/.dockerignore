@@ -1,0 +1,7 @@
+.git
+.DS_Store
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+public/islands

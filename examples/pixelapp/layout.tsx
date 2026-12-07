@@ -4,7 +4,7 @@
 
 import { Layers, Plus } from "lucide-preact";
 import type { ComponentChildren } from "preact";
-import { hydrationScriptSrc, preactImportMapJson, renderToString } from "persei";
+import { hydrationScriptSrc, preactImportMapJson, PwaManifest, renderToString } from "persei";
 import type { CanvasContext } from "./context.ts";
 
 interface PageOptions {
@@ -35,7 +35,7 @@ export function renderPage(
         <meta property="og:title" content={fullTitle} />
         <meta property="og:description" content={desc} />
         {ogImage ? <meta property="og:image" content={ogImage} /> : null}
-        <meta name="theme-color" content="#040505" />
+        <PwaManifest title="PixelApp" themeColor="#040505" />
         <link rel="stylesheet" href="/public/style.css" />
         <script
           type="importmap"

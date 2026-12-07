@@ -182,4 +182,57 @@ Streaming responses and WebSocket upgrades use the platform APIs directly. Retur
 
 ## Example applications
 
-See the [Lists app](https://github.com/tryandromeda/andromeda/tree/main/examples/list-app) and [IRC web client](https://github.com/tryandromeda/andromeda/tree/main/examples/irc-web) in the Andromeda repository. Both import Persei directly from GitHub raw URLs.
+## Progressive Web Apps (PWA)
+
+Use `pwa()` to serve a Web App Manifest, a generated service worker with precaching and route caching strategies, a client registration script, and an optional offline fallback page.
+
+```tsx
+import { App, pwa, PwaManifest } from "persei";
+
+const app = new App();
+
+app.use(pwa({
+  manifest: {
+    name: "My App",
+    short_name: "My App",
+    theme_color: "#040505",
+    background_color: "#040505",
+    icons: [
+      { src: "/public/icons/icon-192.png", sizes: "192x192" },
+      { src: "/public/icons/icon-512.png", sizes: "512x512", purpose: "maskable" },
+    ],
+  },
+  serviceWorker: {
+    cacheVersion: "my-app-v1",
+    precache: ["/public/style.css"],
+    offlinePage: true,
+    rules: [
+      { match: "/assets/", strategy: "cache-first", cacheName: "assets" },
+      { match: "/public/", strategy: "stale-while-revalidate", cacheName: "static" },
+    ],
+  },
+}));
+```
+
+Drop `<PwaManifest />` inside your SSR `<head>` (or call `pwaHeadTags()` for HTML template strings) to emit the manifest link, mobile meta tags, touch icon, and service worker registration script:
+
+```tsx
+<head>
+  <PwaManifest title="My App" themeColor="#040505" icon="/public/icons/icon-192.png" />
+</head>
+```
+
+For a custom JavaScript service worker file, pass its path directly (or `{ file: ... }`) to `serviceWorker`:
+
+```ts
+app.use(pwa({
+  manifest: { name: "My App", theme_color: "#040505" },
+  serviceWorker: `${ROOT_DIR}public/sw.js`,
+}));
+```
+
+For lower-level control, `createWebManifest()`, `serializeWebManifest()`, `createServiceWorker()`, and `serviceWorkerRegisterScript()` are also exported from `persei`.
+
+## Examples
+
+See `examples/list-app` and `examples/pixelapp` in this repository.

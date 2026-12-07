@@ -50,9 +50,11 @@ docker buildx build \
   --platform "${platform}" \
   --no-cache-filter download \
   --build-arg "ANDROMEDA_VERSION=${andromeda_version}" \
+  --build-arg "APP_SOURCE=." \
+  --file "${repo_dir}/Dockerfile" \
   --tag "${image}" \
   --load \
-  "${repo_dir}"
+  "${repo_dir}/examples/list-app"
 
 printf 'Pushing %s\n' "${image}"
 fly auth docker

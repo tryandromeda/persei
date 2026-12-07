@@ -15,6 +15,7 @@ import {
   hydrationRuntime,
   loadAssetManifest,
   logger,
+  pwa,
   serveStatic,
 } from "persei";
 import type { CanvasState } from "./context.ts";
@@ -24,19 +25,19 @@ import { renderRoomThumbnailPng } from "./thumbnail.ts";
 
 await Promise.resolve();
 
-const HERE = decodeURIComponent(new URL(".", import.meta.url).pathname);
+const ROOT_DIR = decodeURIComponent(new URL(".", import.meta.url).pathname);
 const PORT = Number(env.get("PORT") ?? "8095");
 const BIND_HOST = env.get("BIND_HOST") ?? "0.0.0.0";
-const DB_PATH = env.get("DB_PATH") ?? `${HERE}pixelapp.sqlite`;
+const DB_PATH = env.get("DB_PATH") ?? `${ROOT_DIR}pixelapp.sqlite`;
 const ASSET_MANIFEST = env.get("ASSET_MANIFEST");
 
 const manifest = ASSET_MANIFEST
   ? loadAssetManifest(ASSET_MANIFEST)
-  : await buildIslands(`${HERE}islands`, { outDir: `${HERE}public/assets` });
+  : await buildIslands(`${ROOT_DIR}islands`, { outDir: `${ROOT_DIR}public/assets` });
 
 const db = openDb(DB_PATH);
 const hub = new RoomHub();
-const islands = await defineIslands(`${HERE}islands`, { manifest });
+const islands = await defineIslands(`${ROOT_DIR}islands`, { manifest });
 
 console.log("Discovered islands:", Object.keys(islands).join(", "));
 
@@ -45,8 +46,26 @@ const app = new App<CanvasState>();
 app.use(logger());
 app.use(bodyLimit(2 * 1024 * 1024));
 app.use(hydrationRuntime({ manifest }));
-app.use(serveStatic({ root: `${HERE}public/assets`, prefix: "/assets", maxAgeSeconds: 31536000 }));
-app.use(serveStatic({ root: `${HERE}public`, prefix: "/public" }));
+app.use(pwa({
+  manifest: {
+    name: "PixelApp",
+    short_name: "PixelApp",
+    description: "Collaborative pixel canvas with the Nyx theme.",
+    theme_color: "#040505",
+    background_color: "#040505",
+  },
+  serviceWorker: {
+    cacheVersion: "pixelapp-v1",
+    precache: ["/public/style.css"],
+    offlinePage: true,
+    rules: [
+      { match: "/assets/", strategy: "cache-first", cacheName: "assets" },
+      { match: "/public/", strategy: "stale-while-revalidate", cacheName: "static" },
+    ],
+  },
+}));
+app.use(serveStatic({ root: `${ROOT_DIR}public/assets`, prefix: "/assets", maxAgeSeconds: 31536000 }));
+app.use(serveStatic({ root: `${ROOT_DIR}public`, prefix: "/public" }));
 
 app.use((ctx, next) => {
   ctx.state.db = db;
@@ -85,7 +104,7 @@ app.get("/ws/boards/:id", (ctx) => {
   return response;
 });
 
-await fileRoutes(app, { routesDir: `${HERE}routes` });
+await fileRoutes(app, { routesDir: `${ROOT_DIR}routes` });
 
 app.listen({
   port: PORT,

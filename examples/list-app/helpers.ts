@@ -5,6 +5,7 @@
 // Per-request accessors for state set by the middleware in server.tsx.
 // Shared state lives on `ctx.state` because Andromeda's dynamic-import cache doesn't reliably dedupe singletons across route modules.
 
+import type { DatabaseSync } from "andromeda:sqlite";
 import type { Context } from "@list-app/context.ts";
 import { forbidden } from "persei";
 import type { User } from "./db.ts";

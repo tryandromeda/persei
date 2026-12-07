@@ -25,8 +25,12 @@ export function parseAssetManifest(source: string): AssetManifest {
       },
     };
   }
-  const validPath = (path: unknown) => typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
-    && !/[\\?#%\s]/.test(path) && !path.split("/").some((part) => part === ".." || part === ".");
+  const validPath = (path: unknown) =>
+    typeof path === "string" && (
+      (path.startsWith("/") && !path.startsWith("//")
+        && !/[\\?#%\s]/.test(path) && !path.split("/").some((part) => part === ".." || part === ".")) ||
+      path.startsWith("https://")
+    );
   if (!value || value.version !== 1 || !value.islands || typeof value.islands !== "object"
     || Array.isArray(value.islands) || !Object.values(value.islands).every(validPath)
     || !value.runtime || !["boot", "preact", "hooks", "jsxRuntime"].every((key) => validPath(value.runtime[key]))) {

@@ -4,6 +4,8 @@
 
 // SQLite schema and query helpers for Lists. PR diffing and merge live in ./diff.ts.
 
+import { Database, type DatabaseSync } from "andromeda:sqlite";
+export type { DatabaseSync };
 export { SqliteRateLimitStore, SqliteSessionStore } from "persei/adapters/sqlite.ts";
 
 import { queuePush } from "./push.ts";

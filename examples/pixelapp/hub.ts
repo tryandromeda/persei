@@ -4,6 +4,7 @@
 
 // Manages live WebSocket rooms, presence, cursor broadcasts, and SQLite persistence.
 
+import type { DatabaseSync } from "andromeda:sqlite";
 import {
   addRoomStroke,
   clearRoom,

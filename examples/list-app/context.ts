@@ -1,3 +1,4 @@
+import type { DatabaseSync } from "andromeda:sqlite";
 import type { Context as FrameworkContext } from "persei/context.ts";
 import type { Session } from "persei/session.ts";
 import type { User } from "./db.ts";

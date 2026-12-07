@@ -2,7 +2,7 @@
 
 [![Discord Server](https://img.shields.io/discord/1264947585882259599.svg?logo=discord&style=flat-square)](https://discord.gg/tgjAnX2Ny3)
 
-A TypeScript framework built on Andromeda's Web APIs, with routing, middleware, typed request state, validation, sessions, static files, file routes and server-rendered Preact islands. Server rendering uses pinned Preact modules. Production browser dependencies are vendored by the native Andromeda bundler.
+A TypeScript framework built on Andromeda's Web APIs, with routing, middleware, typed request state, validation, sessions, static files, file routes and server-rendered Preact islands. Server rendering uses pinned Preact modules. Island builds use the TypeScript compiler inside Andromeda.
 
 
 ## Quick start
@@ -73,6 +73,7 @@ Malformed JSON or form bodies return 400. Schema failures return 422 with `{ err
 ## Sessions and request protection
 
 ```ts
+import { DatabaseSync } from "andromeda:sqlite";
 import { App, bodyLimit, csrf, session } from "persei";
 import { SqliteSessionStore } from "persei/adapters/sqlite.ts";
 
@@ -134,7 +135,7 @@ Static segments take precedence over named parameters, which take precedence ove
 ## Islands and production assets
 
 ```tsx
-import { App, buildIslands, defineIslands, hydrationRuntime, hydrationScriptSrc, serveStatic } from "persei";
+import { App, buildIslands, defineIslands, hydrationRuntime, hydrationScriptSrc, preactImportMapJson, serveStatic } from "persei";
 
 const manifest = await buildIslands("islands", { outDir: "public/assets" });
 const islands = await defineIslands("islands", { manifest });
@@ -143,34 +144,42 @@ const app = new App();
 app.use(hydrationRuntime({ manifest }));
 app.use(serveStatic({ root: "public/assets", prefix: "/assets", maxAgeSeconds: 31536000 }));
 app.get("/", (ctx) => ctx.jsx(
-  <html><body>
-    <Counter initial={0} />
-    <script type="module" src={hydrationScriptSrc(manifest)} />
-  </body></html>,
+  <html>
+    <head>
+      <script type="importmap" dangerouslySetInnerHTML={{ __html: preactImportMapJson(manifest) }} />
+    </head>
+    <body>
+      <Counter initial={0} />
+      <script type="module" src={hydrationScriptSrc(manifest)} />
+    </body>
+  </html>,
 ));
+await app.listen({ port: 8080 });
 ```
 
-`buildIslands()` builds automatically at startup using the running Andromeda executable. Serve workers reuse the main process build. Build failures stop startup. Restart the application after changing an island.
+`buildIslands()` builds automatically at startup with TypeScript 5.9.3, imported from a pinned ESM URL and executed inside Andromeda. It needs no Node.js process, npm install, native transpile extension, or bundler command. The compiler is loaded only when an island needs rebuilding. Serve workers reuse the main process manifest. Restart the application after changing an island.
 
-For prebuilt deployments, use `loadAssetManifest()` instead and run the native bundler explicitly.
+Requires an Andromeda build with the Unicode `String.prototype.substr()` fix in Nova. The older pinned Nova revision `1a8d84d` can panic while TypeScript emits characters such as `…`. Publishing Persei alone does not update that runtime dependency.
 
-```sh
-andromeda bundle islands public/assets --production \
-  --entry persei/boot=persei/browser/boot.ts \
-  --entry persei/preact=preact \
-  --entry persei/hooks=preact/hooks \
-  --entry persei/jsxRuntime=preact/jsx-runtime
+For prebuilt deployments, run a small `build.ts` script before packaging your application, then use `loadAssetManifest()` at startup.
+
+```ts
+import { buildIslands } from "persei";
+
+await buildIslands("islands", { outDir: "public/assets" });
 ```
 
-Use `--public-path /another-prefix` to change asset URLs. The production build follows local imports, re-exports and literal dynamic imports, transforms TypeScript and JSX, vendors remote JavaScript dependencies, and rewrites imports to local content-hashed modules. It supports circular module graphs and import aliases from the nearest `andromeda.json`. All bare imports, including Preact, resolve through the application import map. The bundler has no built-in framework or JSX-library mappings. JSX transformation follows `runtime.jsx_import_source` and per-file `@jsxImportSource` pragmas. Persei supplies its own hydration boot module and names its browser entry points explicitly.
+Run it with `andromeda run build.ts`. Build options are `outDir`, `publicPath` (default `/assets`), and `jsxImportSource` (default `preact`). TypeScript emits ES2022 JavaScript with ES module imports and automatic JSX calls. Per-file JSX import-source pragmas are also honored. The old OXC-specific `minify` option has been removed; the TypeScript emitter does not minify output.
 
-Only JavaScript and TypeScript module graphs are supported. Keep CSS and other static resources in `public`, and reference them by URL. Imports with string literals or static template literals are included in the build graph. Computed dynamic imports are preserved for the browser to resolve at runtime. Persei uses this to load island URLs from the manifest.
+This is a per-file emitter, not a dependency bundler or type checker. It scans source files directly inside the islands directory, skips declarations, and preserves runtime imports. It does not recursively emit local dependencies, rewrite their URLs, or vendor remote packages. Keep shared imports browser-loadable and provide browser import-map entries for bare dependencies. The server's `andromeda.json` does not configure the browser. `preactImportMapJson(manifest, extraImports)` supplies Preact mappings and accepts additional browser mappings. Keep CSS and other static resources in `public`.
 
-A graph digest invalidates asset names when a dependency changes. Shared modules are emitted once. The manifest is published after all modules are successfully generated. Old hashed files are retained so open pages can continue loading them; remove them only when those pages no longer need the old build. The build needs access to remote dependencies, but the resulting browser assets do not depend on a CDN.
+Compilation errors include a filename and position and stop the build before replacing the previous manifest. Source changes, filenames, JSX runtime selection, and compiler identity invalidate cached output. External dependency changes alone do not invalidate an island's filename. Old hashed files are retained so existing pages can continue loading them. Unchanged emitted files are reused, and missing output files are recreated.
 
-The native bundler emits a generic `entries` manifest. `buildIslands()` and `loadAssetManifest()` translate Persei entry names into the framework asset manifest. Pass that manifest to `defineIslands` and `hydrationRuntime`. Missing island entries fail startup. `hydrationScriptSrc(manifest)` and `hydrationScriptTag(manifest)` use the hashed boot script. `preactImportMap(manifest)` maps Preact imports to self-hosted modules. The old boot and compatibility module URLs remain available through `hydrationRuntime({ manifest })`.
+`buildIslands()` writes `manifest.json` with island URLs and hydration runtime URLs. Pass it to `defineIslands` and use `hydrationScriptSrc(manifest)` or `hydrationScriptTag(manifest)` for the hashed boot script. The default Preact runtime URLs point to esm.sh, so browser hydration requires those modules to be reachable. `loadAssetManifest()` also continues accepting the earlier generic `entries` format. The compatibility URLs remain available through `hydrationRuntime({ manifest })`.
 
-For source-based development, omit the manifest, use `andromeda bundle islands public/islands`, and pass `srcPrefix` to `defineIslands` when needed. `island(Component, { src })` remains available for manual registration.
+`island(Component, { src })` remains available when you want to generate and register browser modules yourself.
+
+Run the build checks with `andromeda run tests/islands.ts`. For a browser hydration check, run `andromeda run tests/islands-browser.tsx`, open `http://127.0.0.1:18100/`, and click the counter. Request `/_stop` to stop that test server and remove its temporary files.
 
 ## Other middleware and errors
 

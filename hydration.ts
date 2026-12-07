@@ -8,6 +8,7 @@ import type { AssetManifest } from "./assets.ts";
 import type { Middleware, State } from "./types.ts";
 
 export const PREACT_BASE_URL = "https://esm.sh/preact@10.29.8";
+export const LUCIDE_PREACT_URL = "https://esm.sh/lucide-preact@0.460.0?deps=preact@10.29.8";
 
 const HYDRATE_BOOT_JS = `import { h, hydrate } from "${PREACT_BASE_URL}";
 for (const el of document.querySelectorAll("[data-island-src]")) {
@@ -76,6 +77,7 @@ export function preactImportMapJson(manifest?: AssetManifest, extraImports?: Rec
         preact: PREACT_BASE_URL,
         "preact/": `${PREACT_BASE_URL}/`,
       }),
+      "lucide-preact": LUCIDE_PREACT_URL,
       ...extraImports,
     },
   });

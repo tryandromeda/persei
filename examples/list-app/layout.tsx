@@ -108,17 +108,31 @@ function DocumentHead(
   );
 }
 
-function Nav({ user, unread }: { user: NavUser | null; unread: number; }) {
+export function Nav(
+  { user, unread = 0, searchQuery }: {
+    user: NavUser | null;
+    unread?: number;
+    searchQuery?: string;
+  },
+) {
   return (
-    <header className="nav">
+    <header className="feed-topbar">
       <a className="brand" href="/" title="Home">
         <Icon name="list-bullets" /> <span className="brand-text">Lists</span>
       </a>
-      <nav>
+      <form method="GET" action="/" className="feed-search">
+        <Icon name="magnifying-glass" />
+        <input
+          type="text"
+          name="q"
+          placeholder="Search lists, owners…"
+          value={searchQuery || undefined}
+        />
+      </form>
+      <nav className="feed-topbar-right" aria-label="Account">
         {user ?
           (
             <>
-              {/* Same controls and order as the feed's top bar. */}
               <a className="icon-button" href="/lists" title="My lists" aria-label="My lists">
                 <Icon name="plus" />
               </a>

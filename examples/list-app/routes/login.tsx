@@ -6,6 +6,7 @@ import type { Context } from "@list-app/context.ts";
 import { hashPassword, needsRehash, verifyPassword } from "../auth.ts";
 import { findUserByUsername, setPasswordHash } from "../db.ts";
 import { currentUser, getDb } from "../helpers.ts";
+import { Icon } from "../icons.ts";
 import { Page, page, publicPageUrl } from "../layout.tsx";
 
 function LoginForm({ url, error, githubAuthEnabled }: { url: URL; error?: string; githubAuthEnabled?: boolean; }) {
@@ -13,12 +14,6 @@ function LoginForm({ url, error, githubAuthEnabled }: { url: URL; error?: string
     <Page title="Log in" user={null} url={url} meta={{ noIndex: true }}>
       <h1>Log in</h1>
       {error ? <p className="error">{error}</p> : null}
-      {githubAuthEnabled ? (
-        <>
-          <a href="/auth/github/login" className="oauth-btn">Continue with GitHub</a>
-          <p className="oauth-divider">or</p>
-        </>
-      ) : null}
       <form method="POST" action="/login" className="form">
         <label>
           Username
@@ -30,6 +25,18 @@ function LoginForm({ url, error, githubAuthEnabled }: { url: URL; error?: string
         </label>
         <button type="submit">Log in</button>
       </form>
+      {githubAuthEnabled ? (
+        <div className="oauth-row">
+          <a
+            href="/auth/github/login"
+            className="oauth-icon-btn"
+            aria-label="Continue with GitHub"
+            title="Continue with GitHub"
+          >
+            <Icon name="github" />
+          </a>
+        </div>
+      ) : null}
       <p>
         No account? <a href="/signup">Sign up</a>
       </p>

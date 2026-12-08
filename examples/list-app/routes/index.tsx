@@ -22,7 +22,7 @@ import { fetchRepoMetadata } from "../github.ts";
 import { currentUser, getDb, unreadCount } from "../helpers.ts";
 import { avatarHtml } from "../avatar.ts";
 import {
-  NotificationBell,
+  Nav,
   page,
   Pagination,
   publicPageUrl,
@@ -298,49 +298,7 @@ export const handler = {
             "Discover, fork, and collaboratively rank the best lists.",
         }}
       >
-        <header className="feed-topbar">
-          <a className="brand" href="/">
-            <Icon name="list-bullets" /> Lists
-          </a>
-          <form method="GET" action="/" className="feed-search">
-            <Icon name="magnifying-glass" />
-            <input
-              type="text"
-              name="q"
-              placeholder="Search lists, owners…"
-              value={query || undefined}
-            />
-          </form>
-          <div className="feed-topbar-right">
-            {user ?
-              (
-                <>
-                  {/* Icon-only to keep the row narrow */}
-                  <a className="icon-button" href="/lists" title="New list">
-                    <Icon name="plus" />
-                  </a>
-                  <NotificationBell unread={unreadCount(ctx)} />
-                  <a
-                    className="avatar"
-                    href={`/u/${encodeURIComponent(user.username)}`}
-                    title={user.username}
-                    dangerouslySetInnerHTML={{
-                      __html: avatarHtml(user.username, 26),
-                    }}
-                  >
-                  </a>
-                </>
-              ) :
-              (
-                <>
-                  <a href="/login">
-                    <Icon name="sign-in" /> Log in
-                  </a>
-                  <a className="button" href="/signup">Sign up</a>
-                </>
-              )}
-          </div>
-        </header>
+        <Nav user={user} unread={unreadCount(ctx)} searchQuery={query} />
 
         <div className="feed-body">
           {!query ?

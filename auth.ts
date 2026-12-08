@@ -293,14 +293,26 @@ export interface ProviderCredentials {
 }
 
 async function fetchJson(url: string, init: RequestInit): Promise<Record<string, unknown>> {
-  const res = await fetch(url, {
-    ...init,
-    signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
-  });
-  if (!res.ok) {
-    throw new Error(`OAuth2 request to ${url} failed with status ${res.status}`);
+  const isGet = !init.method || init.method.toUpperCase() === "GET";
+  const maxAttempts = isGet ? 2 : 1;
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        throw new Error(`OAuth2 request to ${url} failed with status ${res.status}`);
+      }
+      return await res.json() as Record<string, unknown>;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts && err instanceof TypeError) continue;
+      throw err;
+    }
   }
-  return await res.json() as Record<string, unknown>;
+  throw lastErr;
 }
 
 /** GitHub OAuth2 provider configuration. */

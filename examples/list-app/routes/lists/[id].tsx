@@ -26,7 +26,7 @@ import {
 } from "../../db.ts";
 import { renderCommentBodyHtml } from "../../comment-body.ts";
 import { currentUser, getDb, getIslands, unreadCount } from "../../helpers.ts";
-import { NotificationBell, page, publicPageUrl, Shell } from "../../layout.tsx";
+import { Nav, page, publicPageUrl, Shell } from "../../layout.tsx";
 import { avatarHtml } from "../../avatar.ts";
 import { crowdRanking } from "../../crowd.ts";
 import { TierBoard } from "../../tier-board.tsx";
@@ -544,10 +544,8 @@ export const handler = {
           type: "article",
         }}
       >
+        <Nav user={user} unread={unreadCount(ctx)} />
         <header className="notebook-topbar">
-          <a className="brand" href="/" title="Home">
-            <Icon name="list-bullets" />
-          </a>
           <div className="notebook-crumbs">
             <a href="/">Lists</a>
             <Icon name="caret-right" />
@@ -674,78 +672,51 @@ export const handler = {
                 </a>
               ) :
               null}
-            {user ?
+            {isCreator ?
               (
                 <div className="notebook-session">
-                  <NotificationBell unread={unreadCount(ctx)} />
-                  {isCreator ?
-                    (
-                      <form
-                        method="POST"
-                        action={`/lists/${id}/visibility`}
-                        className="inline-form"
-                      >
-                        <input
-                          type="hidden"
-                          name="visibility"
-                          value={list.visibility === "private" ?
-                            "public" :
-                            "private"}
-                        />
-                        <button
-                          type="submit"
-                          className="icon-button"
-                          title={list.visibility === "private" ?
-                            "Make this list public" :
-                            "Make this list private"}
-                        >
-                          <Icon
-                            name={list.visibility === "private" ?
-                              "lock" :
-                              "globe"}
-                          />
-                        </button>
-                      </form>
-                    ) :
-                    null}
-                  {isCreator ?
-                    (
-                      <form
-                        method="POST"
-                        action={`/lists/${id}/delete`}
-                        className="inline-form"
-                        onSubmit={`return confirm(${
-                          JSON.stringify(
-                            `Delete "${list.title}"? This can't be undone.`,
-                          )
-                        })`}
-                      >
-                        <button
-                          type="submit"
-                          className="icon-button danger"
-                          title="Delete list"
-                        >
-                          <Icon name="trash" />
-                        </button>
-                      </form>
-                    ) :
-                    null}
-                  <a
-                    className="avatar"
-                    href={`/u/${encodeURIComponent(user.username)}`}
-                    title={user.username}
-                    dangerouslySetInnerHTML={{
-                      __html: avatarHtml(user.username, 26),
-                    }}
+                  <form
+                    method="POST"
+                    action={`/lists/${id}/visibility`}
+                    className="inline-form"
                   >
-                  </a>
-                  <form method="POST" action="/logout" className="inline-form">
+                    <input
+                      type="hidden"
+                      name="visibility"
+                      value={list.visibility === "private" ?
+                        "public" :
+                        "private"}
+                    />
                     <button
                       type="submit"
                       className="icon-button"
-                      title="Log out"
+                      title={list.visibility === "private" ?
+                        "Make this list public" :
+                        "Make this list private"}
                     >
-                      <Icon name="sign-out" />
+                      <Icon
+                        name={list.visibility === "private" ?
+                          "lock" :
+                          "globe"}
+                      />
+                    </button>
+                  </form>
+                  <form
+                    method="POST"
+                    action={`/lists/${id}/delete`}
+                    className="inline-form"
+                    onSubmit={`return confirm(${
+                      JSON.stringify(
+                        `Delete "${list.title}"? This can't be undone.`,
+                      )
+                    })`}
+                  >
+                    <button
+                      type="submit"
+                      className="icon-button danger"
+                      title="Delete list"
+                    >
+                      <Icon name="trash" />
                     </button>
                   </form>
                 </div>

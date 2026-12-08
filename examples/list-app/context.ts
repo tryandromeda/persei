@@ -11,6 +11,7 @@ export interface ListState {
   session: Session;
   user: User | null;
   unreadCount: number;
+  githubAuthEnabled: boolean;
 }
 
 export type Context = FrameworkContext<ListState>;

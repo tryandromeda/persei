@@ -8,11 +8,17 @@ import { createUser, isUsernameTaken } from "../db.ts";
 import { currentUser, getDb } from "../helpers.ts";
 import { Page, page, publicPageUrl } from "../layout.tsx";
 
-function SignupForm({ url, error }: { url: URL; error?: string; }) {
+function SignupForm({ url, error, githubAuthEnabled }: { url: URL; error?: string; githubAuthEnabled?: boolean; }) {
   return (
     <Page title="Sign up" user={null} url={url} meta={{ noIndex: true }}>
       <h1>Sign up</h1>
       {error ? <p className="error">{error}</p> : null}
+      {githubAuthEnabled ? (
+        <>
+          <a href="/auth/github/login" className="oauth-btn">Continue with GitHub</a>
+          <p className="oauth-divider">or</p>
+        </>
+      ) : null}
       <form method="POST" action="/signup" className="form">
         <label>
           Username
@@ -44,7 +50,7 @@ function SignupForm({ url, error }: { url: URL; error?: string; }) {
 export const handler = {
   GET(ctx: Context) {
     if (currentUser(ctx)) return ctx.redirect("/");
-    return page(ctx, <SignupForm url={publicPageUrl(ctx)} />);
+    return page(ctx, <SignupForm url={publicPageUrl(ctx)} githubAuthEnabled={ctx.state.githubAuthEnabled} />);
   },
 
   async POST(ctx: Context) {
@@ -59,6 +65,7 @@ export const handler = {
         <SignupForm
           url={publicPageUrl(ctx)}
           error="Username must be 3+ chars, password 6+ chars."
+          githubAuthEnabled={ctx.state.githubAuthEnabled}
         />,
       );
     }
@@ -69,6 +76,7 @@ export const handler = {
         <SignupForm
           url={publicPageUrl(ctx)}
           error="Usernames can only use letters, numbers, - and _."
+          githubAuthEnabled={ctx.state.githubAuthEnabled}
         />,
       );
     }
@@ -76,7 +84,7 @@ export const handler = {
     if (isUsernameTaken(db, username)) {
       return page(
         ctx,
-        <SignupForm url={publicPageUrl(ctx)} error="That username is taken." />,
+        <SignupForm url={publicPageUrl(ctx)} error="That username is taken." githubAuthEnabled={ctx.state.githubAuthEnabled} />,
       );
     }
 
@@ -89,7 +97,7 @@ export const handler = {
       if (!String((error as Error).message).includes("UNIQUE")) throw error;
       return page(
         ctx,
-        <SignupForm url={publicPageUrl(ctx)} error="That username is taken." />,
+        <SignupForm url={publicPageUrl(ctx)} error="That username is taken." githubAuthEnabled={ctx.state.githubAuthEnabled} />,
       );
     }
     const session = ctx.state.session;

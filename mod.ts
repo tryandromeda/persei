@@ -45,3 +45,20 @@ export {
   serializeWebManifest,
   serviceWorkerRegisterScript,
 } from "./pwa.ts";
+export {
+  auth,
+  buildAuthorizeUrl,
+  createPkcePair,
+  discordProvider,
+  githubProvider,
+  googleProvider,
+  hashPassword,
+  needsRehash,
+  oauth2Routes,
+  requireAuth,
+  requireRole,
+  signIn,
+  signOut,
+  timingSafeEqual,
+  verifyPassword,
+} from "./auth.ts";

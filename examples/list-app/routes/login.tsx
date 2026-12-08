@@ -8,11 +8,17 @@ import { findUserByUsername, setPasswordHash } from "../db.ts";
 import { currentUser, getDb } from "../helpers.ts";
 import { Page, page, publicPageUrl } from "../layout.tsx";
 
-function LoginForm({ url, error }: { url: URL; error?: string; }) {
+function LoginForm({ url, error, githubAuthEnabled }: { url: URL; error?: string; githubAuthEnabled?: boolean; }) {
   return (
     <Page title="Log in" user={null} url={url} meta={{ noIndex: true }}>
       <h1>Log in</h1>
       {error ? <p className="error">{error}</p> : null}
+      {githubAuthEnabled ? (
+        <>
+          <a href="/auth/github/login" className="oauth-btn">Continue with GitHub</a>
+          <p className="oauth-divider">or</p>
+        </>
+      ) : null}
       <form method="POST" action="/login" className="form">
         <label>
           Username
@@ -37,7 +43,7 @@ export const handler = {
     const error = ctx.query.get("error");
     return page(
       ctx,
-      <LoginForm url={publicPageUrl(ctx)} error={error ?? undefined} />,
+      <LoginForm url={publicPageUrl(ctx)} error={error ?? undefined} githubAuthEnabled={ctx.state.githubAuthEnabled} />,
     );
   },
 
@@ -57,6 +63,7 @@ export const handler = {
         <LoginForm
           url={publicPageUrl(ctx)}
           error="Invalid username or password."
+          githubAuthEnabled={ctx.state.githubAuthEnabled}
         />,
       );
     }

@@ -44,11 +44,18 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-printf 'Building %s\n' "${image}"
+if [[ "${andromeda_version}" == "latest" ]]; then
+  resolved_url="$(curl -fsSI -o /dev/null -w '%{redirect_url}' https://github.com/tryandromeda/andromeda/releases/latest)"
+  if [[ -n "${resolved_url}" ]]; then
+    andromeda_version="${resolved_url##*/}"
+  fi
+fi
+
+printf 'Building %s (Andromeda %s)\n' "${image}" "${andromeda_version}"
 # Authenticate immediately before pushing so registry credentials stay fresh.
 docker buildx build \
   --platform "${platform}" \
-  --no-cache-filter download \
+  --no-cache-filter download,app \
   --build-arg "ANDROMEDA_VERSION=${andromeda_version}" \
   --build-arg "APP_SOURCE=." \
   --file "${repo_dir}/Dockerfile" \

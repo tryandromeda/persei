@@ -2,12 +2,12 @@
 
 FROM ubuntu:24.04 AS download
 
-ARG TARGETARCH
-ARG ANDROMEDA_VERSION=latest
-
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
+
+ARG TARGETARCH
+ARG ANDROMEDA_VERSION=latest
 
 RUN set -eu; \
     case "${TARGETARCH}" in \
@@ -29,6 +29,8 @@ FROM ubuntu:24.04 AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates libgcc-s1 libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
+
+FROM runtime AS app
 
 COPY --from=download /andromeda /usr/local/bin/andromeda
 RUN andromeda --version

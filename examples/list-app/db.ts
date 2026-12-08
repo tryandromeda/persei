@@ -171,7 +171,13 @@ export function openDb(path: string): DatabaseSync {
     bio: "TEXT NOT NULL DEFAULT ''",
     website: "TEXT NOT NULL DEFAULT ''",
     github: "TEXT NOT NULL DEFAULT ''",
+    github_id: "TEXT NOT NULL DEFAULT ''",
   });
+
+  db.prepare(`
+    CREATE UNIQUE INDEX IF NOT EXISTS users_github_id_idx
+    ON users (github_id) WHERE github_id != ''
+  `).run();
 
   db.prepare(`
     CREATE TABLE IF NOT EXISTS follows (
@@ -508,6 +514,49 @@ export function findUserById(db: DatabaseSync, id: number): User | undefined {
   return db.prepare("SELECT * FROM users WHERE id = ?").get(id) as
     | User
     | undefined;
+}
+
+export function findUserByGithubId(db: DatabaseSync, githubId: string): User | undefined {
+  return db.prepare("SELECT * FROM users WHERE github_id = ?").get(githubId) as
+    | User
+    | undefined;
+}
+
+export function findOrCreateGithubUser(
+  db: DatabaseSync,
+  profile: { id: string; username?: string; name?: string },
+): User {
+  const existing = findUserByGithubId(db, profile.id);
+  if (existing) return existing;
+
+  const raw = (profile.username ?? "").replace(/[^A-Za-z0-9_-]/g, "");
+  const base = raw.length >= 3 ? raw : `github_${profile.id}`;
+  let username = base;
+  let suffix = 2;
+  while (isUsernameTaken(db, username)) {
+    username = `${base}-${suffix++}`;
+  }
+
+  const created_at = now();
+  const displayName = (profile.name ?? "").trim();
+  const githubHandle = (profile.username ?? "").trim();
+  const result = db
+    .prepare(
+      "INSERT INTO users (username, password_hash, salt, created_at, display_name, github, github_id) VALUES (?, '', '', ?, ?, ?, ?)",
+    )
+    .run(username, created_at, displayName, githubHandle, profile.id);
+
+  return {
+    id: Number(result.lastInsertRowid),
+    username,
+    password_hash: "",
+    salt: "",
+    created_at,
+    display_name: displayName,
+    bio: "",
+    website: "",
+    github: githubHandle,
+  };
 }
 
 // --- Profiles ------------------------------------------------------------

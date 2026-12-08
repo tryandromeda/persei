@@ -3696,3 +3696,33 @@ button.cell-check:hover {
 .offline-page img {
   border-radius: 16px;
 }
+
+.oauth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 24rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.oauth-btn:hover {
+  background: var(--surface-3);
+  border-color: var(--accent);
+}
+
+.oauth-divider {
+  max-width: 24rem;
+  margin: 1rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}

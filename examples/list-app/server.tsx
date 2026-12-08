@@ -6,11 +6,12 @@
 // Islands are built automatically before the server starts.
 
 import { env } from "andromeda:process";
-import { App, buildIslands, bodyLimit, csrf, fileRoutes, defineIslands, hydrationRuntime, loadAssetManifest, logger, pwa, rateLimit, serveStatic, session } from "persei";
+import { App, buildIslands, bodyLimit, csrf, fileRoutes, defineIslands, githubProvider, hydrationRuntime, loadAssetManifest, logger, oauth2Routes, pwa, rateLimit, serveStatic, session, signIn } from "persei";
 import type { ListState } from "./context.ts";
 import {
   countUnreadNotifications,
   deleteUnusedImages,
+  findOrCreateGithubUser,
   findUserById,
   openDb,
   SqliteRateLimitStore,
@@ -30,6 +31,9 @@ const ASSET_MANIFEST = env.get("ASSET_MANIFEST");
 
 const PUBLIC_ORIGIN = env.get("PUBLIC_ORIGIN");
 if (PRODUCTION && !PUBLIC_ORIGIN) throw new Error("PUBLIC_ORIGIN is required in production");
+const GITHUB_CLIENT_ID = env.get("GITHUB_CLIENT_ID") ?? "";
+const GITHUB_CLIENT_SECRET = env.get("GITHUB_CLIENT_SECRET") ?? "";
+const GITHUB_AUTH_ENABLED = Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET);
 const PORT = Number(env.get("PORT") ?? "8090");
 // Not HOSTNAME: Docker sets that to the container ID.
 const BIND_HOST = env.get("BIND_HOST") ?? "0.0.0.0";
@@ -136,15 +140,43 @@ app.use(serveStatic({ root: `${ROOT_DIR}public`, prefix: "/public" }));
 app.use((ctx, next) => {
   ctx.state.db = db;
   ctx.state.islands = islands;
+  ctx.state.githubAuthEnabled = GITHUB_AUTH_ENABLED;
   const userSession = ctx.state.session;
-  const userId = userSession.get("userId") as number | undefined;
-  const currentUser = userId ? (findUserById(db, userId) ?? null) : null;
+  const rawUserId = userSession.get("userId");
+  const userId = typeof rawUserId === "number" ? rawUserId : typeof rawUserId === "string" ? Number(rawUserId) : NaN;
+  const currentUser = Number.isInteger(userId) && userId > 0 ? (findUserById(db, userId) ?? null) : null;
   ctx.state.user = currentUser;
   ctx.state.unreadCount = currentUser ?
     countUnreadNotifications(db, currentUser.id) :
     0;
   return next();
 });
+
+if (GITHUB_AUTH_ENABLED) {
+  const redirectUri = env.get("GITHUB_REDIRECT_URI") ??
+    `${(PUBLIC_ORIGIN ?? `http://localhost:${PORT}`).replace(/\/+$/, "")}/auth/github/callback`;
+  app.use(
+    "/auth/github",
+    oauth2Routes({
+      provider: githubProvider({
+        clientId: GITHUB_CLIENT_ID,
+        clientSecret: GITHUB_CLIENT_SECRET,
+        redirectUri,
+      }),
+      cookieSecret: SESSION_SECRET,
+      secureCookie: PRODUCTION,
+      onSuccess: async ({ profile, ctx }) => {
+        const user = findOrCreateGithubUser(db, profile);
+        await signIn(ctx, String(user.id));
+        return ctx.redirect("/");
+      },
+      onError: (err, ctx) => {
+        console.error("GitHub OAuth error:", err);
+        return ctx.redirect("/login?error=" + encodeURIComponent("GitHub sign-in failed. Please try again."));
+      },
+    }),
+  );
+}
 
 app.use(pwa({
   manifest: {

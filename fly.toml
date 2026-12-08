@@ -6,10 +6,11 @@ primary_region = "iad"
   dockerfile = "Dockerfile"
 
 [build.args]
-  ANDROMEDA_VERSION = "latest"
+  ANDROMEDA_VERSION = "0.2.2"
 
 [env]
   PORT = "8090"
+  PUBLIC_ORIGIN = "https://andromeda-list.fly.dev"
   DB_PATH = "/data/list-app.sqlite"
   ASSET_MANIFEST = "/app/public/assets/manifest.json"
   # serve() worker count (SO_REUSEPORT). Keep equal to [[vm]].cpus.

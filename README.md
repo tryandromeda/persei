@@ -1,5 +1,9 @@
 # Persei
 
+
+<a href="https://github.com/tryandromeda/persei"><img align="right" src="./assets/persei.svg" alt="Persei" width="150"/></a>
+
+
 [![Discord Server](https://img.shields.io/discord/1264947585882259599.svg?logo=discord&style=flat-square)](https://discord.gg/tgjAnX2Ny3)
 
 A TypeScript framework built on Andromeda's Web APIs, with routing, middleware, typed request state, validation, sessions, static files, file routes and server-rendered Preact islands. Server rendering uses pinned Preact modules. Island builds use the TypeScript compiler inside Andromeda.
@@ -245,3 +249,7 @@ For lower-level control, `createWebManifest()`, `serializeWebManifest()`, `creat
 ## Examples
 
 See `examples/list-app` and `examples/pixelapp` in this repository.
+
+## Credits
+
+Logo by [gasmaskrat](https://www.artstation.com/gasmaskrat).

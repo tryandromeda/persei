@@ -10,7 +10,6 @@ export interface CantinaState {
   islands: IslandsMap;
   session: Session;
   user: User | null;
-  githubAuthEnabled: boolean;
   publicOrigin: string;
   encryptionKey: string;
 }

@@ -7,19 +7,15 @@ import {
   buildIslands,
   csrf,
   defineIslands,
-  githubProvider,
   hydrationRuntime,
   loadAssetManifest,
   logger,
-  oauth2Routes,
   rateLimit,
   serveStatic,
   session,
-  signIn,
 } from "persei";
 import type { CantinaState, Context } from "./context.ts";
 import {
-  findOrCreateGithubUser,
   findUserById,
   findUserIdByTokenHash,
   getSnippetByOwnerAndSlug,
@@ -42,8 +38,7 @@ await Promise.resolve();
 const ROOT_DIR = decodeURIComponent(new URL(".", import.meta.url).pathname);
 
 const PRODUCTION = env.get("APP_ENV") === "production";
-const SESSION_SECRET = env.get("SESSION_SECRET") ?? (PRODUCTION ? "" : "cantina-dev-secret-change-me");
-if (!SESSION_SECRET) throw new Error("SESSION_SECRET is required in production");
+const SESSION_SECRET = env.get("SESSION_SECRET") ?? "cantina-demo-session-secret";
 const ENCRYPTION_KEY = env.get("CANTINA_ENCRYPTION_KEY") ?? SESSION_SECRET;
 
 const PORT = Number(env.get("PORT") ?? "8095");
@@ -52,10 +47,6 @@ const EXPLICIT_ORIGIN = env.get("PUBLIC_ORIGIN") ?? env.get("RENDER_EXTERNAL_URL
 const PUBLIC_ORIGIN = (EXPLICIT_ORIGIN ?? `http://localhost:${PORT}`).replace(/\/+$/, "");
 const ASSET_MANIFEST = env.get("ASSET_MANIFEST");
 const DB_PATH = env.get("DB_PATH") ?? `${ROOT_DIR}cantina.sqlite`;
-
-const GITHUB_CLIENT_ID = env.get("GITHUB_CLIENT_ID") ?? "";
-const GITHUB_CLIENT_SECRET = env.get("GITHUB_CLIENT_SECRET") ?? "";
-const GITHUB_AUTH_ENABLED = Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET);
 
 const isServeWorker = typeof globalThis.name === "string" &&
   globalThis.name.startsWith("serve-worker-");
@@ -124,7 +115,6 @@ app.use(serveStatic({ root: `${ROOT_DIR}public`, prefix: "/public" }));
 app.use((ctx, next) => {
   ctx.state.db = db;
   ctx.state.islands = islands;
-  ctx.state.githubAuthEnabled = GITHUB_AUTH_ENABLED;
   ctx.state.publicOrigin = PUBLIC_ORIGIN;
   ctx.state.encryptionKey = ENCRYPTION_KEY;
   const rawUserId = ctx.state.session.get("userId");
@@ -136,31 +126,6 @@ app.use((ctx, next) => {
   ctx.state.user = Number.isInteger(userId) && userId > 0 ? (findUserById(db, userId) ?? null) : null;
   return next();
 });
-
-if (GITHUB_AUTH_ENABLED) {
-  const redirectUri = env.get("GITHUB_REDIRECT_URI") ?? `${PUBLIC_ORIGIN}/auth/github/callback`;
-  app.use(
-    "/auth/github",
-    oauth2Routes({
-      provider: githubProvider({
-        clientId: GITHUB_CLIENT_ID,
-        clientSecret: GITHUB_CLIENT_SECRET,
-        redirectUri,
-      }),
-      cookieSecret: SESSION_SECRET,
-      secureCookie: PRODUCTION,
-      onSuccess: async ({ profile, ctx }) => {
-        const user = findOrCreateGithubUser(db, profile);
-        await signIn(ctx, String(user.id));
-        return ctx.redirect("/");
-      },
-      onError: (err, ctx) => {
-        console.error("GitHub OAuth error", err);
-        return ctx.redirect("/login?error=" + encodeURIComponent("GitHub sign-in failed. Please try again."));
-      },
-    }),
-  );
-}
 
 // Live hosted HTTP endpoint dispatcher for /x/@username/slug and subpaths.
 const HOP_BY_HOP = new Set([

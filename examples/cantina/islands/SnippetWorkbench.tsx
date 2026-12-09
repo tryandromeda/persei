@@ -559,7 +559,7 @@ export default function SnippetWorkbench({
   const saveSnippet = async () => {
     if (isPlayground) {
       if (!isSignedIn) {
-        location.href = "/signup";
+        location.href = "/login?next=/playground";
         return;
       }
       setSaving(true);

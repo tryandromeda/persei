@@ -76,10 +76,7 @@ export function Layout({ title, user, activeNav, wide, children }: PageProps) {
                   </form>
                 </>
               ) : (
-                <>
-                  <a href="/login">Sign in</a>
-                  <a href="/signup" class="btn-primary-sm">Sign up</a>
-                </>
+                <a href="/login" class="btn-primary-sm">Sign in</a>
               )}
             </nav>
           </div>

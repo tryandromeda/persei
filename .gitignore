@@ -3,3 +3,4 @@
 *.sqlite-shm
 /examples/list-app/public/assets/
 /examples/pixelapp/public/assets/
+/examples/cantina/public/assets/

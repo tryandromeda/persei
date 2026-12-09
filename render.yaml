@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: andromeda-cantina
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.cantina
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CANTINA_SANDBOX
+        value: none
